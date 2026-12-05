@@ -1,17 +1,35 @@
-# NEXUS SEARCH
+# 🔎 NEXUS SEARCH
 
-NEXUS SEARCH is a Django microservices research platform with JWT authentication,
-REST service-to-service communication, mockable search/report providers, and a
-planned LangGraph/Celery research engine.
+**From a question to a source-cited report.** NEXUS SEARCH is a research platform built as Django microservices, with JWT authentication, background research jobs and a command-line client.
+
+## Features
+
+- 🧭 Three research depths: `quick`, `standard` and `deep`
+- 🔄 Background jobs running a LangGraph workflow on a Celery worker
+- 🌐 Live web sources through Tavily, or a mock search mode
+- 📑 Reports built from cited source excerpts
+- 🔐 JWT authentication and user-isolated research history
+- 💻 CLI to submit and follow research jobs
 
 ## Services
 
-- `api_gateway`: public REST entry point and JWT authentication
-- `research_service`: research jobs and user-isolated research history
-- `search_service`: normalized search provider interface with mock mode
-- `report_service`: report preview and future Markdown/PDF generation
+| Service | Port | Role |
+|---|---|---|
+| `api_gateway` | 8000 | Public REST entry point and JWT authentication |
+| `research_service` | 8001 | Research jobs and history |
+| `search_service` | 8002 | Normalized search provider interface |
+| `report_service` | 8003 | Report preview |
 
-## Local setup
+## Quick start with Docker
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+To run in the background, use `docker compose up --build -d`. Stop the services with `docker compose down`.
+
+## Local setup without Docker
 
 ```bash
 python3 -m venv .venv
@@ -32,57 +50,59 @@ Start each service in a separate terminal:
 .venv/bin/python services/report_service/manage.py runserver 8003
 ```
 
-Use Docker Compose:
+Research jobs also need Redis running and a Celery worker:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+cd services/research_service
+../../.venv/bin/celery -A config.celery:app worker -l INFO
 ```
 
-`docker compose up --build` stays attached to the logs. To run it in the
-background instead, use `docker compose up --build -d`. Run `docker compose
-down` separately when you want to stop the services.
+## Command-line client
 
-## CLI
-
-Install the CLI into the project virtual environment:
+From the project root:
 
 ```bash
 .venv/bin/pip install -e ./cli
+source .venv/bin/activate
 nexus health
 nexus register
 ```
 
-Then submit and follow a job:
+Submit and follow a job:
 
 ```bash
 nexus research "Your research question" --depth standard
-nexus research AI Agents --depth quick
 nexus list
 nexus progress JOB_ID
 nexus result JOB_ID
 ```
 
-The CLI stores its API token in `~/.config/nexus-search/config.json`.
-Expired access tokens are refreshed automatically when possible.
-The worker runs a LangGraph workflow that searches configured providers and
-saves a cited source-excerpt report. Mock search mode returns no sources rather
-than inventing them. LLM-based synthesis and independent factual verification
-are not yet implemented.
+The CLI stores its API token in `~/.config/nexus-search/config.json`. Expired access tokens are refreshed automatically when possible.
 
-For live web sources, set `SEARCH_PROVIDER=tavily` and provide `TAVILY_API_KEY`
-in the ignored `.env` file. With `SEARCH_PROVIDER=mock`, jobs complete with an
-explicit no-sources report.
+## Search providers
+
+| Setting | Behavior |
+|---|---|
+| `SEARCH_PROVIDER=mock` | Jobs complete with an explicit no-sources report |
+| `SEARCH_PROVIDER=tavily` | Live web sources (requires `TAVILY_API_KEY` in `.env`) |
 
 ## Main API
 
-- `POST /api/auth/register/`
-- `POST /api/auth/login/`
-- `GET /api/auth/me/`
-- `POST /api/research/`
-- `GET /api/research/`
-- `GET /api/research/{id}/`
-- `POST /api/research/{id}/cancel/`
-- `GET /api/research/{id}/progress/`
-- `GET /api/research/{id}/report/`
-- `GET /api/health/`
+| Method | Endpoint |
+|---|---|
+| `POST` | `/api/auth/register/` |
+| `POST` | `/api/auth/login/` |
+| `GET` | `/api/auth/me/` |
+| `POST` | `/api/research/` |
+| `GET` | `/api/research/` |
+| `GET` | `/api/research/{id}/` |
+| `POST` | `/api/research/{id}/cancel/` |
+| `GET` | `/api/research/{id}/progress/` |
+| `GET` | `/api/research/{id}/report/` |
+| `GET` | `/api/health/` |
+
+## Current limitations
+
+- LLM-based synthesis and independent factual verification are not yet implemented.
+- Markdown/PDF report generation is planned.
+- The Docker Compose setup is for development: it uses Django's development server and a default database password.
