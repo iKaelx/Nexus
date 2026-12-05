@@ -1,0 +1,126 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus} -d ${POSTGRES_DB:-nexus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api_gateway:
+    build: ./services/api_gateway
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      RESEARCH_SERVICE_URL: http://research-service:8001
+    volumes: ["./services/api_gateway:/app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      research_service:
+        condition: service_healthy
+
+  research_service:
+    build: ./services/research_service
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8001"
+    ports: ["8001:8001"]
+    env_file: .env
+    environment:
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,research-service
+      SEARCH_SERVICE_URL: http://search-service:8002
+      REPORT_SERVICE_URL: http://report-service:8003
+    volumes: ["./services/research_service:/app"]
+    networks:
+      default:
+        aliases: [research-service]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  research_worker:
+    build: ./services/research_service
+    command: celery -A config.celery:app worker -l INFO
+    env_file: .env
+    environment:
+      SEARCH_SERVICE_URL: http://search-service:8002
+      REPORT_SERVICE_URL: http://report-service:8003
+    volumes: ["./services/research_service:/app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      research_service:
+        condition: service_healthy
+      search_service:
+        condition: service_healthy
+      report_service:
+        condition: service_healthy
+
+  search_service:
+    build: ./services/search_service
+    command: python manage.py runserver 0.0.0.0:8002
+    ports: ["8002:8002"]
+    env_file: .env
+    environment:
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,search-service
+    volumes: ["./services/search_service:/app"]
+    networks:
+      default:
+        aliases: [search-service]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/api/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  report_service:
+    build: ./services/report_service
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8003"
+    ports: ["8003:8003"]
+    env_file: .env
+    environment:
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,report-service
+    volumes: ["./services/report_service:/app"]
+    networks:
+      default:
+        aliases: [report-service]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      research_service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/api/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:

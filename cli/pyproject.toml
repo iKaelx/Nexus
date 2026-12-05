@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-search-cli"
+version = "0.1.0"
+description = "Command-line client for the NEXUS SEARCH API"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28,<1",
+    "rich>=14,<15",
+    "typer>=0.15,<1",
+]
+
+[project.scripts]
+nexus = "nexus_cli.main:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+

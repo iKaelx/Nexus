@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "NEXUS CLI: Check API",
+			"type": "shell",
+			"command": ".venv/bin/nexus",
+			"args": [
+				"health"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		}
+	]
+}
