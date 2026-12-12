@@ -1,0 +1,74 @@
+<div class="progress-layout">
+  <section class="pipeline" aria-label="Research progress">
+    {% if job.is_active %}
+      <div class="progress-summary">
+        <div class="progress-figure"><span id="progress-pct">{{ job.progress }}%</span> done</div>
+        <div class="progress-track" role="progressbar" aria-label="Research progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.progress }}">
+          <span id="progress-bar" style="width: {{ job.progress }}%"></span>
+        </div>
+        <p class="progress-note">
+          {% if job.status == 'PENDING' %}Waiting for a worker to pick this up.{% else %}This page updates by itself. You can leave and come back later.{% endif %}
+        </p>
+      </div>
+    {% elif job.status == 'COMPLETED' %}
+      <div class="callout success">
+        <p><strong>Your report is ready.</strong> It cites {{ sources|length }} source{{ sources|length|pluralize }}.</p>
+        <a class="btn primary" href="?tab=report">Read the report</a>
+      </div>
+    {% elif job.status == 'FAILED' %}
+      <div class="callout error" role="alert">
+        <p><strong>This research stopped with an error.</strong> {{ job.error_message|default:"No details were recorded." }}</p>
+        <a class="btn" href="{% url 'web:new_research' %}?q={{ job.query|urlencode }}&amp;depth={{ job.depth }}">Try again</a>
+      </div>
+    {% elif job.status == 'CANCELLED' %}
+      <div class="callout neutral">
+        <p><strong>This research was cancelled.</strong> Nothing more will run for it.</p>
+        <a class="btn" href="{% url 'web:new_research' %}?q={{ job.query|urlencode }}&amp;depth={{ job.depth }}">Ask again</a>
+      </div>
+    {% endif %}
+
+    <ol class="steps">
+      {% for step in steps %}
+        <li class="step step-{{ step.state|default:'upcoming' }}" {% if step.state == 'current' %}aria-current="step"{% endif %}>
+          <span class="step-marker" aria-hidden="true">
+            {% if step.state == 'done' %}
+              <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            {% elif step.state == 'stopped' %}
+              <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
+            {% else %}{{ step.number }}{% endif %}
+          </span>
+          <div class="step-text">
+            <h3>{{ step.name }}{% if step.state == 'current' %} <span class="step-now">Now</span>{% elif step.state == 'stopped' %} <span class="step-now">Stopped here</span>{% endif %}</h3>
+            <p>{{ step.description }}</p>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+
+    {% if job.is_active %}
+      <form method="post" action="{% url 'web:research_cancel' research_id=job.id %}"
+            onsubmit="return confirm('Cancel this research? It will stop and no report will be written.');">
+        {% csrf_token %}
+        <button type="submit" class="btn danger-quiet">Cancel research</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <aside class="details" aria-label="Research details">
+    <h2>Details</h2>
+    <dl>
+      <div><dt>Depth</dt><dd>{{ job.depth|capfirst }}</dd></div>
+      <div><dt>Started</dt><dd>{{ job.created_at|date:"M j, Y, H:i" }}</dd></div>
+      {% if job.completed_at %}<div><dt>Finished</dt><dd>{{ job.completed_at|date:"M j, Y, H:i" }}</dd></div>{% endif %}
+    </dl>
+
+    <h2>Open in your terminal</h2>
+    <div class="command">
+      <code>nexus result {{ job.id }}</code>
+      <button type="button" class="copy-button" data-copy="nexus result {{ job.id }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>
+        <span class="copy-label">Copy</span>
+      </button>
+    </div>
+  </aside>
+</div>

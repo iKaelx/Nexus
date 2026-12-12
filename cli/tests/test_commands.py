@@ -22,3 +22,14 @@ class ResearchCommandTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(request.call_args.kwargs["payload"]["query"], "AI Agents")
 
+
+class OpenCommandTests(unittest.TestCase):
+    @patch("nexus_cli.main.console.print")
+    @patch("nexus_cli.main.api_url", return_value="http://localhost:8000")
+    @patch("nexus_cli.main.webbrowser.open", return_value=True)
+    def test_open_job_in_browser(self, browser_open, _api_url, _print):
+        result = CliRunner().invoke(app, ["open", "job-id"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        browser_open.assert_called_once_with("http://localhost:8000/research/job-id/")
+

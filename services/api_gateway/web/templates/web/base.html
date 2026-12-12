@@ -1,0 +1,69 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Nexus Search{% endblock %} | Nexus Search</title>
+  <link rel="preload" href="{% static 'web/fonts/DMSans.woff' %}" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="{% static 'web/app.css' %}">
+</head>
+<body class="{% block body_class %}app{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block shell %}
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'web:new_research' %}">
+      {% include 'web/_logo.html' %}
+      <span>Nexus Search</span>
+    </a>
+
+    <nav class="sidebar-nav" aria-label="Main">
+      <a href="{% url 'web:new_research' %}" {% if nav == 'new' %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New research
+      </a>
+      <a href="{% url 'web:library' %}" {% if nav == 'library' %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5.2l3.8-1 3.4 15.5-3.8 1z"/></svg>
+        Library
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="terminal-tip">
+        <p>Your library is also in the terminal.</p>
+        <code>nexus list</code>
+      </div>
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+        <span class="account-name">{{ user.username }}</span>
+        <form method="post" action="{% url 'web:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="icon-button" aria-label="Sign out" title="Sign out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main" class="main" tabindex="-1">
+    {% include 'web/_messages.html' %}
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+
+  <script>
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-copy]');
+      if (!button || !navigator.clipboard) { return; }
+      navigator.clipboard.writeText(button.getAttribute('data-copy')).then(function () {
+        var label = button.querySelector('.copy-label');
+        if (!label) { return; }
+        label.textContent = 'Copied';
+        setTimeout(function () { label.textContent = 'Copy'; }, 1600);
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends 'web/auth_base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block form %}
+<h2>Sign in</h2>
+<p class="form-lede">Use the same account as the <code>nexus</code> CLI.</p>
+
+{% if form.non_field_errors %}
+  <p class="callout error" role="alert">Your username or password is incorrect. Check them and try again.</p>
+{% endif %}
+
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  <div class="field">
+    <label for="{{ form.username.id_for_label }}">Username</label>
+    <input type="text" name="username" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:'' }}"
+           autocomplete="username" autocapitalize="none" required autofocus>
+  </div>
+  <div class="field">
+    <label for="{{ form.password.id_for_label }}">Password</label>
+    <input type="password" name="password" id="{{ form.password.id_for_label }}" autocomplete="current-password" required>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="btn primary wide">Sign in</button>
+</form>
+<p class="form-switch">New to Nexus? <a href="{% url 'web:register' %}">Create an account</a></p>
+{% endblock %}

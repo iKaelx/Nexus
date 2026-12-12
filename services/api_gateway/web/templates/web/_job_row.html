@@ -1,0 +1,10 @@
+{% load humanize %}<li>
+  <a class="job-row" href="{% url 'web:research_detail' research_id=job.id %}">
+    <span class="job-question">{{ job.query }}</span>
+    <span class="job-meta">{{ job.depth|capfirst }} research, <time datetime="{{ job.created_at|date:'c' }}" title="{{ job.created_at|date:'M j, Y H:i' }}">{{ job.created_at|naturaltime }}</time></span>
+    <span class="status status-{{ job.status_tone }}">
+      {% if job.is_active %}<span class="status-meter" aria-hidden="true"><span style="width: {{ job.progress }}%"></span></span>{% endif %}
+      {{ job.status_label }}{% if job.is_active %} <span class="status-pct">{{ job.progress }}%</span>{% endif %}
+    </span>
+  </a>
+</li>

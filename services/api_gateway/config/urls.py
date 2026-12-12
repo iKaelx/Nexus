@@ -32,4 +32,5 @@ urlpatterns = [
     path('api/research/<uuid:research_id>/progress/', ResearchProxyDetailView.as_view()),
     path('api/research/<uuid:research_id>/report/', ResearchProxyDetailView.as_view()),
     path('api/research/<uuid:research_id>/', ResearchProxyDetailView.as_view()),
+    path('', include('web.urls')),
 ]

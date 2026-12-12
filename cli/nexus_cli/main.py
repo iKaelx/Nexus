@@ -1,3 +1,4 @@
+import webbrowser
 from typing import Optional
 
 import typer
@@ -155,6 +156,19 @@ def report(research_id: str = typer.Argument(..., help="Research job UUID.")) ->
 def result(research_id: str = typer.Argument(..., help="Research job UUID.")) -> None:
     """Display search results and citations in a readable format."""
     _show_report(research_id)
+
+
+@app.command("open")
+def open_gui(
+    research_id: Optional[str] = typer.Argument(None, help="Research job UUID to open (optional)."),
+) -> None:
+    """Open the NEXUS SEARCH web app in your browser."""
+    url = f"{api_url()}/"
+    if research_id:
+        url = f"{url}research/{research_id}/"
+    console.print(f"Opening {url}")
+    if not webbrowser.open(url):
+        console.print("Could not open a browser. Visit the URL above.", style="yellow")
 
 
 @app.command()

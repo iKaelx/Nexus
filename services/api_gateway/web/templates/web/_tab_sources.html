@@ -1,0 +1,29 @@
+{% if report_error %}
+  <div class="callout error" role="alert">
+    <p><strong>The sources couldn't load.</strong> {{ report_error }}</p>
+    <a class="btn" href="?tab=sources">Try again</a>
+  </div>
+{% elif sources %}
+  <p class="sources-intro">The report cites these pages. Citations such as <span class="cite">S1</span> in the report link here.</p>
+  <ol class="source-list">
+    {% for source in sources %}
+      <li class="source" id="{{ source.label }}">
+        <span class="cite cite-large">{{ source.label }}</span>
+        <div class="source-text">
+          {% if source.href %}
+            <a href="{{ source.href }}" target="_blank" rel="noopener noreferrer nofollow">{{ source.title|default:source.href }}</a>
+          {% else %}
+            <span>{{ source.title }}</span>
+          {% endif %}
+          <p class="source-domain">{{ source.domain }}</p>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <div class="empty">
+    <h2>No sources were found</h2>
+    <p>The search provider returned nothing for this question. To search the live web, set
+      <code>SEARCH_PROVIDER=tavily</code> and add a <code>TAVILY_API_KEY</code> in your <code>.env</code> file.</p>
+  </div>
+{% endif %}

@@ -1,0 +1,24 @@
+{% extends 'web/base.html' %}
+{% block body_class %}auth{% endblock %}
+{% block shell %}
+<div class="auth-layout">
+  <section class="auth-intro">
+    <a class="brand" href="{% url 'web:login' %}">
+      {% include 'web/_logo.html' %}
+      <span>Nexus Search</span>
+    </a>
+    <div class="auth-pitch">
+      <h1>Ask a question. Get a report you can check.</h1>
+      <p>Nexus searches the web for you and marks every claim with the source it came from.</p>
+    </div>
+    <p class="auth-terminal">Works here and in your terminal with <code>nexus</code>.</p>
+  </section>
+
+  <main id="main" class="auth-main" tabindex="-1">
+    <div class="auth-form">
+      {% include 'web/_messages.html' %}
+      {% block form %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

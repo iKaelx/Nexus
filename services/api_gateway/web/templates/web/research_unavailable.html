@@ -1,0 +1,13 @@
+{% extends 'web/base.html' %}
+{% block title %}Research unavailable{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'web:library' %}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+  Library
+</a>
+<div class="empty">
+  <h2>This research couldn't load</h2>
+  <p>{{ service_error }}</p>
+  <a class="btn" href="{{ request.get_full_path }}">Try again</a>
+</div>
+{% endblock %}

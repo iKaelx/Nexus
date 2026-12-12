@@ -41,11 +41,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
     'authentication',
     'gateway',
+    'web',
 ]
 
 MIDDLEWARE = [
@@ -130,6 +132,12 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Web GUI: browsers sign in with a Django session; the API keeps using JWT.
+LOGIN_URL = 'web:login'
+LOGIN_REDIRECT_URL = 'web:new_research'
+LOGOUT_REDIRECT_URL = 'web:login'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
