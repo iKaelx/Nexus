@@ -1,0 +1,60 @@
+{% extends 'web/base.html' %}
+{% block title %}New research{% endblock %}
+{% block content %}
+<section class="ask" aria-labelledby="ask-title">
+  <h1 id="ask-title" class="ask-title">What do you want to find out?</h1>
+  <p class="ask-lede">Nexus searches the web and writes a report where every claim points to its source.</p>
+
+  <form method="post" class="ask-form" id="ask-form" novalidate>
+    {% csrf_token %}
+    <label for="id_query" class="visually-hidden">Your question</label>
+    <textarea name="query" id="id_query" class="ask-input" rows="3" maxlength="1000"
+              placeholder="For example: How do heat pumps perform in cold climates?"
+              required autofocus
+              {% if form.query.errors %}aria-invalid="true" aria-describedby="query-error"{% endif %}>{{ form.query.value|default:'' }}</textarea>
+    {% if form.query.errors %}<p class="field-error" id="query-error">{{ form.query.errors|join:" " }}</p>{% endif %}
+
+    <fieldset class="depth-picker">
+      <legend>How deep should it go?</legend>
+      <div class="depth-options">
+        {% for value, name, description in depth_options %}
+          <label class="depth-option">
+            <input type="radio" name="depth" value="{{ value }}" {% if value == selected_depth %}checked{% endif %}>
+            <span class="depth-name">{{ name }}</span>
+            <span class="depth-description">{{ description }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% if form.depth.errors %}<p class="field-error">Choose Quick, Standard or Deep.</p>{% endif %}
+    </fieldset>
+
+    <div class="ask-actions">
+      <button type="submit" class="btn primary large">Start research</button>
+      <span class="keyboard-hint">or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+    </div>
+  </form>
+</section>
+
+{% if recent %}
+<section class="recent" aria-labelledby="recent-title">
+  <div class="section-head">
+    <h2 id="recent-title">Recent</h2>
+    <a href="{% url 'web:library' %}">Open library</a>
+  </div>
+  <ul class="job-list">
+    {% for job in recent %}{% include 'web/_job_row.html' %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('id_query').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      document.getElementById('ask-form').requestSubmit();
+    }
+  });
+</script>
+{% endblock %}

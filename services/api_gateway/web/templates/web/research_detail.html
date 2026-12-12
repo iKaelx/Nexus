@@ -1,0 +1,65 @@
+{% extends 'web/base.html' %}
+{% load humanize %}
+{% block title %}{{ job.query|truncatechars:60 }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'web:library' %}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+  Library
+</a>
+
+<header class="research-head">
+  <p class="research-meta">
+    <span class="status status-{{ job.status_tone }}" id="job-status">{{ job.status_label }}</span>
+    <span>{{ job.depth|capfirst }} research, started <time datetime="{{ job.created_at|date:'c' }}" title="{{ job.created_at|date:'M j, Y H:i' }}">{{ job.created_at|naturaltime }}</time></span>
+  </p>
+  <h1 class="research-title">{{ job.query }}</h1>
+</header>
+
+<nav class="tabs" aria-label="Research sections">
+  <a href="?tab=progress" {% if tab == 'progress' %}aria-current="page"{% endif %}>Progress</a>
+  {% if job.status == 'COMPLETED' %}
+    <a href="?tab=report" {% if tab == 'report' %}aria-current="page"{% endif %}>Report</a>
+    <a href="?tab=sources" {% if tab == 'sources' %}aria-current="page"{% endif %}>Sources <span class="count">{{ sources|length }}</span></a>
+  {% else %}
+    <span class="tab-disabled" aria-disabled="true" title="Available when the research is ready">Report</span>
+    <span class="tab-disabled" aria-disabled="true" title="Available when the research is ready">Sources</span>
+  {% endif %}
+</nav>
+
+<div class="tab-panel">
+  {% if tab == 'report' %}
+    {% include 'web/_tab_report.html' %}
+  {% elif tab == 'sources' %}
+    {% include 'web/_tab_sources.html' %}
+  {% else %}
+    {% include 'web/_tab_progress.html' %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if job.is_active %}
+<script>
+  (function () {
+    var url = "{% url 'web:research_progress' research_id=job.id %}";
+    var startStatus = "{{ job.status }}";
+    var bar = document.getElementById('progress-bar');
+    var pct = document.getElementById('progress-pct');
+    var timer = setInterval(function () {
+      if (document.visibilityState !== 'visible') { return; }
+      fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (!data) { return; }
+          var value = Math.max(0, Math.min(100, Number(data.progress) || 0));
+          if (bar) { bar.style.width = value + '%'; }
+          if (pct) { pct.textContent = value + '%'; }
+          // A new step started or the research ended: redraw the page.
+          if (data.status !== startStatus) { clearInterval(timer); window.location.reload(); }
+        })
+        .catch(function () {});
+    }, 2000);
+  })();
+</script>
+{% endif %}
+{% endblock %}

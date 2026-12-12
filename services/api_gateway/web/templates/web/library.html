@@ -1,0 +1,73 @@
+{% extends 'web/base.html' %}
+{% block title %}Library{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Library</h1>
+    <p class="page-sub">Everything you've researched, in the browser or the terminal.</p>
+  </div>
+  <a class="btn primary" href="{% url 'web:new_research' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    New research
+  </a>
+</header>
+
+<div class="toolbar">
+  <nav class="filters" aria-label="Filter research">
+    {% for key, label, count in filters %}
+      <a href="?show={{ key }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}" {% if key == show %}aria-current="true"{% endif %}>
+        {{ label }} <span class="count">{{ count }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="search" role="search">
+    <input type="hidden" name="show" value="{{ show }}">
+    <label for="library-search" class="visually-hidden">Search your questions</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input type="search" id="library-search" name="q" value="{{ search }}" placeholder="Search your questions">
+  </form>
+</div>
+
+{% if service_error %}
+  <div class="callout error" role="alert">
+    <p><strong>Your library couldn't load.</strong> {{ service_error }}</p>
+    <a class="btn" href="{{ request.get_full_path }}">Try again</a>
+  </div>
+{% elif jobs %}
+  <ul class="job-list">
+    {% for job in jobs %}{% include 'web/_job_row.html' %}{% endfor %}
+  </ul>
+{% elif search %}
+  <div class="empty">
+    <h2>No questions match "{{ search }}"</h2>
+    <p>Try a shorter search, or look in another filter.</p>
+    <a class="btn" href="?show={{ show }}">Clear search</a>
+  </div>
+{% elif total == 0 %}
+  <div class="empty">
+    <h2>Your library is empty</h2>
+    <p>Questions you research will appear here, with their reports and sources.</p>
+    <a class="btn primary" href="{% url 'web:new_research' %}">Ask your first question</a>
+  </div>
+{% else %}
+  <div class="empty">
+    <h2>Nothing here right now</h2>
+    <p>No research matches this filter.</p>
+    <a class="btn" href="?show=all">Show all</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if has_active_jobs %}
+<script>
+  // Keep running jobs up to date, but never while someone is typing a search.
+  setInterval(function () {
+    var box = document.getElementById('library-search');
+    if (document.visibilityState === 'visible' && document.activeElement !== box) {
+      window.location.reload();
+    }
+  }, 6000);
+</script>
+{% endif %}
+{% endblock %}
